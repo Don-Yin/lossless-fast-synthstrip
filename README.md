@@ -44,4 +44,20 @@ engine.strip_file("T1w.nii.gz", out_path="brain.nii.gz", mask_path="mask.nii.gz"
 | [Third-party licences](THIRD_PARTY_LICENSES.md) | FreeSurfer SynthStrip attribution and checkpoint policy |
 | [Citation](CITATION.cff) | Cite this package and Hoopes et al., *NeuroImage* 2022 |
 
+## Citation
+
+```bibtex
+@software{yin2027losslessfastsynthstrip,
+  author    = {Yin, Don},
+  title     = {{lossless-fast-synthstrip}: Lossless, Drop-In Accelerated FreeSurfer SynthStrip Skull-Stripping},
+  year      = {2027},
+  publisher = {Zenodo},
+  version   = {0.1.0},
+  doi       = {10.5281/zenodo.25866964},
+  url       = {https://github.com/Don-Yin/lossless-fast-synthstrip}
+}
+```
+
+Please also cite the original FreeSurfer SynthStrip paper (Hoopes et al., *NeuroImage* 260, 2022, 119474).
+
 Released under the [MIT License](LICENSE).
