@@ -60,7 +60,7 @@ Measured on NVIDIA A100-SXM4-80GB (`PyTorch 2.14.0+cu130`) across 16 real T1w he
 | End-to-end 16 scans (GPU, `bf16`) | 1,106.1 ms/scan (TF32) | 110.1 ms/scan (`pipe bs=1`, 9.1/s) | **10.04×** | `0.99977–0.99986` |
 | End-to-end CPU (32 cores, `exact`) | 2.67 s/scan | 1.41 s/scan | **1.89×** | `1.000000` |
 
-Conforming matches `surfa 0.6.3` with **`0.0`** max intensity diff across all 8 native/1 mm T1w scans and verified anisotropic/oblique clinical grids (`1.2×1.2×2.0 mm` LPS, `0.75×0.75×1.5 mm` rotated `-12°`, and `0.9×1.1×3.0 mm` rotated `25°`, each reaching `Dice = 1.000000`, `0` mismatch voxels, `max |ΔSDT| ≤ 4.2e-5`).
+Conforming matches `surfa 0.6.3` with **`0.0`** max intensity diff across all 8 native/1 mm T1w scans and all 4 verified anisotropic/oblique clinical grids (`0.8×0.9×1.2 mm` rotated `18°`, `1.2×1.2×2.0 mm` LPS, `0.75×0.75×1.5 mm` rotated `-12°`, and `0.9×1.1×3.0 mm` rotated `25°`: all 4 hit `Dice = 1.000000`, `0` mismatch voxels on 3/4 and `1 / 2.07M` border voxel on `rot18°`, `max |ΔSDT| ≤ 4.8e-5`).
 
 | Read more | |
 |---|---|
