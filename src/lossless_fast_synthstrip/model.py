@@ -1,7 +1,7 @@
 """Fast lossless SynthStrip 3D U-Net with exact polyphase skip-concat folding and Triton fusion.
 
 Architecture and checkpoint weights follow FreeSurfer 7.4.1 ``mri_synthstrip``
-(Hoopes et al., NeuroImage 206, 2022, 119474).
+(Hoopes et al., NeuroImage 260, 2022, 119474).
 
 Key exact mathematical identity (``PolyphaseSkipConv3d``):
 At every decoder upsampling junction, stock SynthStrip computes:

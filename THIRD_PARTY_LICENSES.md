@@ -12,5 +12,5 @@ or authorized download, subject to the FreeSurfer Software License Agreement.
 If you use SynthStrip in your work, please cite the original paper:
 
 - Hoopes, A., Mora, J. S., Dalca, A. V., Fischl, B., & Hoffmann, M. (2022).
-  *SynthStrip: Skull-Stripping for Any Brain Image.* NeuroImage, 206, 119474.
+  *SynthStrip: Skull-Stripping for Any Brain Image.* NeuroImage, 260, 119474.
   https://doi.org/10.1016/j.neuroimage.2022.119474
