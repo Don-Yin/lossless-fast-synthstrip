@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lossless-fast-synthstrip"
+version = "0.1.0"
+description = "Lossless, drop-in accelerated FreeSurfer SynthStrip skull-stripping via exact polyphase skip-concat folding, fused Triton unpacking, fast GPU/affine geometry, and cc3d postprocessing"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
+authors = [{name = "Don Yin"}]
+keywords = [
+    "synthstrip",
+    "skull-stripping",
+    "brain-extraction",
+    "neuroimaging",
+    "mri",
+    "freesurfer",
+    "pytorch",
+    "triton",
+    "polyphase",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "numpy>=1.24",
+    "nibabel>=5.0",
+    "torch>=2.1",
+    "connected-components-3d>=3.12",
+]
+
+[project.optional-dependencies]
+fast-io = ["isal>=1.5"]
+dev = ["pytest>=7.0", "scipy>=1.10"]
+
+[project.urls]
+Homepage = "https://github.com/Don-Yin/lossless-fast-synthstrip"
+Repository = "https://github.com/Don-Yin/lossless-fast-synthstrip"
+
+[project.scripts]
+lossless-fast-synthstrip = "lossless_fast_synthstrip.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

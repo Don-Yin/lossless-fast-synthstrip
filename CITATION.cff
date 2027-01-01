@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+title: "lossless-fast-synthstrip: Lossless, Drop-In Accelerated FreeSurfer SynthStrip Skull-Stripping"
+message: "If you use this software, please cite both this package and the original FreeSurfer SynthStrip paper (Hoopes et al., NeuroImage 2022)."
+type: software
+authors:
+  - family-names: Yin
+    given-names: Don
+    orcid: "https://orcid.org/0000-0002-8971-1057"
+    affiliation: "Department of Clinical Neurosciences, University of Cambridge"
+license: MIT
+version: "0.1.0"
+date-released: "2027-01-01"
+repository-code: "https://github.com/Don-Yin/lossless-fast-synthstrip"
+url: "https://github.com/Don-Yin/lossless-fast-synthstrip"
+keywords:
+  - synthstrip
+  - skull-stripping
+  - brain-extraction
+  - neuroimaging
+  - freesurfer
+  - pytorch
+  - triton
+  - polyphase
+references:
+  - type: article
+    title: "SynthStrip: Skull-Stripping for Any Brain Image"
+    authors:
+      - family-names: Hoopes
+        given-names: Andrew
+      - family-names: Mora
+        given-names: Jocelyn S.
+      - family-names: Dalca
+        given-names: Adrian V.
+      - family-names: Fischl
+        given-names: Bruce
+      - family-names: Hoffmann
+        given-names: Malte
+    journal: "NeuroImage"
+    volume: 206
+    year: 2022
+    pages: "119474"
+    doi: "10.1016/j.neuroimage.2022.119474"
