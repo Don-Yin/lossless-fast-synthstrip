@@ -2,6 +2,8 @@
 
 # lossless-fast-synthstrip
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25866964.svg)](https://doi.org/10.5281/zenodo.25866964)
+
 Drop-in, lossless accelerated FreeSurfer SynthStrip skull-stripping via exact polyphase skip-concat folding, fused Triton unpacking, fast affine/GPU geometry, and `cc3d` postprocessing.
 
 ## Install

@@ -9,6 +9,7 @@ authors:
     affiliation: "Department of Clinical Neurosciences, University of Cambridge"
 license: MIT
 version: "0.1.0"
+doi: "10.5281/zenodo.25866964"
 date-released: "2027-01-01"
 repository-code: "https://github.com/Don-Yin/lossless-fast-synthstrip"
 url: "https://github.com/Don-Yin/lossless-fast-synthstrip"
