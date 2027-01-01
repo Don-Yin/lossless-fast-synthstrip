@@ -2,13 +2,13 @@
 
 `lossless-fast-synthstrip` accelerates every stage of FreeSurfer 7.4.1 `mri_synthstrip` while preserving the original pretrained checkpoints (`synthstrip.1.pt` and `synthstrip.nocsf.1.pt`) and exact `surfa 0.6.3` geometry, normalization, resampling, and connected-component semantics.
 
-On an A100 the network is only 82 ms of the 1,106 ms stock spends per scan; the rest is loading, conforming, unconforming, component filling and saving. So geometry, component filling and file handling are accelerated as well as the network.
+On an A100 the network is only 82 ms of the 1,106 ms the original version spends per scan; the rest is loading, conforming, unconforming, component filling and saving. So geometry, component filling and file handling are accelerated as well as the network.
 
 [![The public BrainWeb T1 head, the folded kernel, the interlaced voxel block, the flip, the filled pocket and the stripped brain](assets/mechanism-flow.png)](assets/mechanism-flow.png)
 
 ## 1. Exact `PolyphaseSkipConv3d` Identity (Model Core)
 
-At every one of the six decoder upsampling junctions, stock `mri_synthstrip` computes:
+At every one of the six decoder upsampling junctions, original `mri_synthstrip` computes:
 
 ```text
 y = LeakyReLU(Conv3d(cat([Upsample2x_nearest(x_low), h_skip]), [W_up, W_skip], b))
@@ -23,11 +23,11 @@ y = LeakyReLU(Polyphase2x2x2Conv3d(x_low, Fold(W_up)) + Conv3d(h_skip, W_skip, b
 where `Fold(W_up)` contracts `W_up` from `(C_out, C_up, 3, 3, 3)` into `(8 * C_out, C_up, 2, 2, 2)` once at model load time. In the figure, `x` is `x_low`, `s` is `h_skip`, `W̃` is `Fold(W_up)`, and *interlace* is the 8-phase unpack.
 
 - **Why it folds:** after nearest upsampling, the 27 voxels under a `3x3x3` kernel hold only 8 distinct values, so weights that read the same value can be summed first.
-- **Exactness:** unit tests require `< 1e-12` in FP64 and `< 5e-6` in FP32 on small synthetic volumes. On real MRI the FP32 distance map stays within `4.8e-5` of stock in 11 of 12 cases (see [Benchmarks](#benchmarks)).
+- **Exactness:** unit tests require `< 1e-12` in FP64 and `< 5e-6` in FP32 on small synthetic volumes. On real MRI the FP32 distance map stays within `4.8e-5` of the original version in 11 of 12 cases (see [Benchmarks](#benchmarks)).
 - **FLOPs:** Cuts upsampled-branch multiply-adds by `27/8` (`3.375x`).
 - **Memory traffic:** Eliminates all six full/half-resolution `Upsample` allocations and all six `torch.cat` copies (~5.4 GB saved across one `256^3` pass).
 - **Triton fusion:** On CUDA, `_unpack_add_lrelu_kernel` uses 64-bit indexing over NDHWC (`channels_last_3d`) tensors to unpack the 8 polyphase outputs, add `Conv3d(h_skip, W_skip, b)`, and apply `LeakyReLU(0.2)` in place with zero full-resolution temporary tensor.
-- **Dead skip removal:** Stock `mri_synthstrip` initializes `x_history = [x]` and pops six times out of seven entries, pinning the input tensor for the whole pass. `FastStripModel` drops that unused entry and releases every skip tensor as soon as its decoder level consumes it.
+- **Dead skip removal:** original `mri_synthstrip` initializes `x_history = [x]` and pops six times out of seven entries, pinning the input tensor for the whole pass. `FastStripModel` drops that unused entry and releases every skip tensor as soon as its decoder level consumes it.
 
 ## 2. Exact `surfa 0.6.3` Geometry Without Slow Cython Overhead
 
@@ -39,7 +39,7 @@ where `Fold(W_up)` contracts `W_up` from `(C_out, C_up, 3, 3, 3)` into `(8 * C_o
 
 ## 3. Three-Tier Unconforming + Compact GPU D2H Transfer
 
-Stock `surfa.Volume.resample_like` only skips interpolation when source and target rotations match identically, so 1 mm isotropic RAS/LPS scans falsely trigger slow Cython trilinear interpolation when mapping back from conformed LIA space.
+original `surfa.Volume.resample_like` only skips interpolation when source and target rotations match identically, so 1 mm isotropic RAS/LPS scans falsely trigger slow Cython trilinear interpolation when mapping back from conformed LIA space.
 
 1. **Tier 1 (Signed-permutation + integer shift):** Detects any axis permutation, sign flip, and integer shift within `1e-5`. Runs as a zero-interpolation slice/flip/permute on GPU or CPU (0-bit exact, `< 1 ms`).
 2. **Tier 2 (GPU oblique/anisotropic trilinear):** Slabbed `F.grid_sample(mode="bilinear", align_corners=True)` with exact strict `[0, N-1]` out-of-bounds masking filled with `100.0` (`< 1e-5` vs `surfa` Cython trilinear, `~2 ms` on A100).
@@ -49,7 +49,7 @@ When only the brain mask or stripped image is requested (`return_sdt=False`), th
 
 ## 4. 0-Bit Exact `cc3d` Largest Component & Hole Filling
 
-Stock `surfa.connected_component_mask(k=1, fill=True)` runs `scipy.ndimage.label` + `scipy.ndimage.binary_fill_holes` across the full `256^3` grid (~400 ms). `fast_largest_cc_fill` crops to the tight foreground bounding box, extracts the largest 6-connected component via binary `cc3d`, pads the tight component box by 1 background voxel on all six faces (unifying all exterior background, including boundary-touching cavities, into one 6-connected component anchored at `(0, 0, 0)`), and runs one binary `cc3d` pass (~15 ms, **27x faster**, 0-bit identical).
+original `surfa.connected_component_mask(k=1, fill=True)` runs `scipy.ndimage.label` + `scipy.ndimage.binary_fill_holes` across the full `256^3` grid (~400 ms). `fast_largest_cc_fill` crops to the tight foreground bounding box, extracts the largest 6-connected component via binary `cc3d`, pads the tight component box by 1 background voxel on all six faces (unifying all exterior background, including boundary-touching cavities, into one 6-connected component anchored at `(0, 0, 0)`), and runs one binary `cc3d` pass (~15 ms, **27x faster**, 0-bit identical).
 
 ## 5. Multi-Scan Pipeline (`strip_batch`)
 
@@ -72,16 +72,16 @@ The checkpoint is found through `--model` (or `model_path`), then `LOSSLESS_SYNT
 
 | Mode | Numerical guarantee | Typical use |
 |---|---|---|
-| `exact` (default) | FP32 (`allow_tf32=False`), mask Dice `≥ 0.999996` | Drop-in lossless reproduction of stock FreeSurfer 7.4.1 |
+| `exact` (default) | FP32 (`allow_tf32=False`), mask Dice `≥ 0.999996` | Drop-in lossless reproduction of original FreeSurfer 7.4.1 |
 | `tf32` | FP32 with Ampere+ TensorCore TF32, mask Dice `≥ 0.999987` | High-throughput GPU processing with near-identical masks |
 | `bf16` | CUDA `bfloat16` autocast, mask Dice `≥ 0.99977` | Maximum A100/H100 throughput |
 | `fp16` | CUDA `float16` autocast | Maximum V100/T4 throughput |
 
 ## Benchmarks
 
-Measured on one NVIDIA A100-SXM4-80GB (PyTorch 2.14.0+cu130, 32 CPU cores) with `synthstrip.1.pt`, against stock FreeSurfer 7.4.1 (`StripModel` + `surfa 0.6.3`). `exact` is compared with stock in strict FP32, `tf32` and `bf16` with stock at its TF32 default.
+Measured on one NVIDIA A100-SXM4-80GB (PyTorch 2.14.0+cu130, 32 CPU cores) with `synthstrip.1.pt`, against original FreeSurfer 7.4.1 (`StripModel` + `surfa 0.6.3`). `exact` is compared with the original version in strict FP32, `tf32` and `bf16` with the original version at its TF32 default.
 
-| Benchmark | Stock | `lossless-fast-synthstrip` | Speedup |
+| Benchmark | original | `lossless-fast-synthstrip` | Speedup |
 |---|---:|---:|---:|
 | Network only, `256³`, strict FP32 | 583.1 ms (6,998 MiB) | 445.9 ms (5,792 MiB, `exact`) | 1.31× |
 | Network only, `256³`, `tf32` | 115.6 ms (TF32) | 75.0 ms | 1.54× (7.8× vs strict FP32) |
@@ -91,9 +91,9 @@ Measured on one NVIDIA A100-SXM4-80GB (PyTorch 2.14.0+cu130, 32 CPU cores) with 
 | End to end, 16 scans, `bf16` | 1,106.1 ms/scan (TF32) | 110.1 ms/scan (9.1 scans/s) | 10.04× |
 | End to end, CPU (32 cores), 2 scans, `exact` | 2.67 s/scan | 1.41 s/scan | 1.89× |
 
-Network-only rows use one random `256³` volume. End-to-end times read a `.nii.gz` head scan and write the full `.nii.gz` brain and mask. Stock runs one scan after another; `strip_batch` overlaps the stages, so its time cannot be split by stage.
+Network-only rows use one random `256³` volume. End-to-end times read a `.nii.gz` head scan and write the full `.nii.gz` brain and mask. The original version runs one scan after another; `strip_batch` overlaps the stages, so its time cannot be split by stage.
 
-| Stock stage | load | conform | network | unconform | components | save |
+| original stage | load | conform | network | unconform | components | save |
 |---|---:|---:|---:|---:|---:|---:|
 | ms per scan | 98.6 | 229.5 | 81.7 | 114.2 | 276.1 | 305.7 |
 
@@ -108,11 +108,11 @@ Network-only rows use one random `256³` volume. End-to-end times read a `.nii.g
 | `0.75×0.75×1.5 mm`, rotated `-12°` | 0 | `3.9e-5` | | |
 | `0.9×1.1×3.0 mm`, rotated `25°` | 0 | `4.2e-5` | | |
 
-The 13-voxel scan is also the only case whose conformed header differs from stock by more than `1e-5` (`7.5e-4`).
+The 13-voxel scan is also the only case whose conformed header differs from the original version by more than `1e-5` (`7.5e-4`).
 
 ## The figure's data
 
-The head is [BrainWeb](https://brainweb.bic.mni.mcgill.ca/brainweb/)'s simulated normal T1 volume (1 mm, no noise, no intensity non-uniformity), which is public and in MNI space. Each map is a tensor from the released checkpoint on that head, on the sagittal plane `x = 1 mm`, at the last upsampling junction (output channel 7 of 0 to 15). On CPU in FP32, stock and `exact` agree within `1.2e-5` there and within `2.2e-5` in the distance map. Component filling changes 365 voxels, 253 of them in the magnified pocket, and the final masks are identical: 0 of 2,042,170 voxels differ.
+The head is [BrainWeb](https://brainweb.bic.mni.mcgill.ca/brainweb/)'s simulated normal T1 volume (1 mm, no noise, no intensity non-uniformity), which is public and in MNI space. Each map is a tensor from the released checkpoint on that head, on the sagittal plane `x = 1 mm`, at the last upsampling junction (output channel 7 of 0 to 15). On CPU in FP32, the original version and `exact` agree within `1.2e-5` there and within `2.2e-5` in the distance map. Component filling changes 365 voxels, 253 of them in the magnified pocket, and the final masks are identical: 0 of 2,042,170 voxels differ.
 
 ## Credits & Weights Policy
 
